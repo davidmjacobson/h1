@@ -38,6 +38,11 @@ static inline void set_level(f32 a)
     glevel = a <= 0.0f ? 0 : (a >= 1.0f ? 255 : (int)(a * 255.0f + 0.5f));
 }
 
+/* over a picture in its own colours (ui.c, pal_scene) a level is a colour, so an edge has no in-between: what is
+ * drawn there is on or off, bright or, if it was meant dim, the coat's darkest */
+int g_crisp;
+static inline int crisp(int cov, int lev) { return cov < 112 || lev < 24 ? 0 : (lev >= 120 ? 253 : 108); }
+
 /* one pixel, coverage 0..256 */
 static inline void put(int x, int y, int cov)
 {
@@ -49,8 +54,8 @@ static inline void put(int x, int y, int cov)
         cov = 256;
     p = &g_fb[y * FB_W + x];
     if (gm == G_MAX) {
-        v = (cov * glevel) >> 8;
-        if (v > *p)
+        v = g_crisp ? crisp(cov, glevel) : (cov * glevel) >> 8;
+        if (v > *p || (g_crisp && v))
             *p = (uint8_t)v;
     } else if (gm == G_ADD) {
         v = *p + ((cov * glevel) >> 8);
@@ -239,8 +244,8 @@ static inline void ink(uint8_t *p, int cov, int mode, int lev)
     if (cov > 256)
         cov = 256;
     if (mode == G_MAX) {
-        v = (cov * lev) >> 8;
-        if (v > *p)
+        v = g_crisp ? crisp(cov, lev) : (cov * lev) >> 8;
+        if (v > *p || (g_crisp && v))
             *p = (uint8_t)v;
     } else if (mode == G_ADD) {
         v = *p + ((cov * lev) >> 8);

@@ -1,5 +1,12 @@
 # h1 (or handy-1)
 
+> **This fork's `pony` branch** turns TWANG into PONY: the same strings, with a horse on the screen that canters as
+> you play and jumps a fence on a three-key chord. Each algorithm is its own scene, in its own colours. It also
+> fixes the length of short and repeated notes in loops, and carries two fixes by aresstokrat (upstream pull
+> requests 104 and 105). Everything else is [jakehandy/h1](https://github.com/jakehandy/h1).
+>
+> ![The eight PONY scenes](pony.png)
+
 Custom firmware for the M-VAVE FM-1. Sixteen instruments with dynamic visuals. Eight algorithms 
 and four live knobs, plus a loop recorder, a step sequencer, an arpeggiator and a metronome. 
 Works on both the original flash chip and the newer UC25HQ80. Uses fm1-base.

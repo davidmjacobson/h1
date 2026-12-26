@@ -1124,15 +1124,50 @@ SMALL void h1_control_set(int enc, int v)
     }
 }
 
+/* An instrument can bring its own colours (InstDef.pal): for its picture on the home page, while its ink is the
+ * one it came with. The picture sits back while the name is up: here, as its levels are colours. Then the scene
+ * and how far back, in one number; -1: the plain shades. */
+static APART int pal_scene(void)
+{
+    const InstDef *d = insts[st.inst];
+    const uint8_t *ink = st.ink[st.inst];
+    if (!d->pal || page != PG_HOME || opt[OPT_ANIM] || ink[0] != d->ink[0] || ink[1] != d->ink[1] || ink[2] != d->ink[2])
+        return -1;
+    return (st.ip[st.inst].algo & 7) * 8 + (int)(name_t < 0.55f ? 0.0f : 7.0f * smooth01((name_t - 0.55f) / 0.4f) + 0.5f);
+}
+static APART void scene_palette(int scene, f32 bright)
+{
+    static const uint8_t AT[13] = {0, 28, 58, 62, 75, 88, 100, 108, 150, 192, 204, 255, 255};
+    const uint8_t (*c)[3] = insts[st.inst]->pal[scene >> 3];
+    f32 back = 0.35f + 0.65f / 7.0f * (f32)(scene & 7);
+    int i, j = 0;
+    for (i = 0; i < 256; i++) {
+        f32 u, v = i > 250 ? bright : bright * back;
+        uint32_t r, g, b;
+        while (j < 10 && i >= AT[j + 1])
+            j++;
+        u = (f32)(i - AT[j]) / (f32)(AT[j + 1] - AT[j]);
+        r = (uint32_t)(lerpf(c[j][0], c[j + 1][0], u) * v * (31.0f / 255.0f) + 0.5f);
+        g = (uint32_t)(lerpf(c[j][1], c[j + 1][1], u) * v * (63.0f / 255.0f) + 0.5f);
+        b = (uint32_t)(lerpf(c[j][2], c[j + 1][2], u) * v * (31.0f / 255.0f) + 0.5f);
+        pal[i] = (uint16_t)((r << 11) | (g << 5) | b);
+    }
+}
+
 /* ---- palette ---------------------------------------------------------------------------- */
 static APART void build_palette(void)
 {
     const uint8_t *ink = st.ink[st.inst];
     f32 bright = (f32)st.glo[3] * 0.01f;
-    int i;
-    if (pal_key[0] == ink[0] && pal_key[1] == ink[1] && pal_key[2] == ink[2] && pal_key[3] == st.glo[3] && pal_key[4])
+    int i, scene = pal_scene();
+    if (pal_key[0] == ink[0] && pal_key[1] == ink[1] && pal_key[2] == ink[2] && pal_key[3] == st.glo[3] && pal_key[4] == scene + 2)
         return;
-    pal_key[0] = ink[0]; pal_key[1] = ink[1]; pal_key[2] = ink[2]; pal_key[3] = st.glo[3]; pal_key[4] = 1;
+    pal_key[0] = ink[0]; pal_key[1] = ink[1]; pal_key[2] = ink[2]; pal_key[3] = st.glo[3]; pal_key[4] = (uint8_t)(scene + 2);
+    if (scene >= 0) {
+        scene_palette(scene, bright);
+        force_full = 1;
+        return;
+    }
     for (i = 0; i < 256; i++) {
         f32 x = (f32)i * (1.0f / 255.0f);
         f32 v = lerpf(x, sqrtfx(x), 0.3f) * bright;          /* a little lift so thin strokes hold up */
@@ -1507,6 +1542,7 @@ void ui_frame(uint32_t now_ms)
             draw_still();
         else
             insts[st.inst]->draw(&vis);
+        g_crisp = pal_scene() >= 0;
         g_dim(1.0f);
         g_mode(G_MAX);
         g_origin(0.0f, 0.0f);
@@ -1522,6 +1558,7 @@ void ui_frame(uint32_t now_ms)
     if (layview_on())
         draw_layview();
     draw_volume(dt);
+    g_crisp = 0;
     vis.fresh = 0;
     vis.enter += dt;
 }
