@@ -98,3 +98,6 @@ ASAN_OPTIONS=detect_leaks=0 build/h1lines
 "${CC:-cc}" -std=c99 -O1 -g -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=all -w \
     core/*.c tests/pagedots.c -o build/h1pagedots -lm
 ASAN_OPTIONS=detect_leaks=0 build/h1pagedots
+# notes against SNAP and the loop's end: what was played short does not come back held
+"${CC:-cc}" -std=c99 -O2 -ffp-contract=off -w core/*.c tests/held.c -o build/h1held -lm
+build/h1held
